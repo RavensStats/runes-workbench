@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "Rikoleurt/ASE_Group3"
+# The release the weights come from; MODELS_REPO overrides it (owner/name).
+REPO = os.getenv("MODELS_REPO", "Rikoleurt/ASE_Group3")
 ASSETS = ("linear_a_signs.pt", "linear_a_classifier.pt", "linear_a_classifier.json")
 # Downloaded when the release has them: the reader refinements the app uses when present
 # (scripts/build_reader.py) and the glyph pane's similarity embeddings (scripts/build_glyph_embeddings.py).

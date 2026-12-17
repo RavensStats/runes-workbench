@@ -2,14 +2,17 @@ name: CI
 
 on:
   pull_request:
-    # Also the engineering-quality story branch, so its stacked task PRs are checked.
-    branches: [main, "21-story-*"]
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # One uv for every job, so a new uv release cannot change a run without a commit.
+  UV_VERSION: "0.13.17"
 
 # A new push to a pull request cancels its previous run; runs on main finish.
 concurrency:
@@ -49,7 +52,7 @@ jobs:
           files=$(git diff --name-only "$BASE...$HEAD")
           printf 'Changed files:\n%s\n' "$files"
           # Changes to CI itself run every job.
-          everything='^(\.github/workflows/|pytest\.ini$|scripts/ci_summary\.py$)'
+          everything='^(\.github/workflows/|pytest\.ini$|scripts/(ci_summary|licence_check)\.py$)'
           check() {
             if printf '%s\n' "$files" | grep -Eq "$everything|$2"; then
               echo "$1=true" >> "$GITHUB_OUTPUT"
@@ -79,6 +82,8 @@ jobs:
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        with:
+          version: ${{ env.UV_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -120,6 +125,10 @@ jobs:
 
       - name: Lint
         run: npm --prefix frontend run lint:check
+
+      # The repo is MIT: no GPL, AGPL or non-commercial package may ship in the app.
+      - name: Licence check (npm production dependencies)
+        run: python3 scripts/licence_check.py --npm package-lock.json frontend/package-lock.json
 
       # Includes ApiContract.spec.js, which checks the frontend against contract/.
       - name: Unit and contract tests
@@ -168,6 +177,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -188,6 +198,10 @@ jobs:
       # --extra cpu installs CPU-only PyTorch instead of the CUDA build.
       - name: Install dependencies
         run: uv sync --project backend --locked --dev --extra cpu
+
+      # Checks the installed environment; Ultralytics' AGPL is allowlisted (NOTICE.md).
+      - name: Licence check (Python dependencies)
+        run: uv run --project backend --no-sync python scripts/licence_check.py --python
 
       # Includes the YOLO CPU inference test and the API contract snapshot.
       - name: Unit and API tests
@@ -233,6 +247,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: fraction-solver/uv.lock
@@ -286,6 +301,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -314,9 +330,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Pinned release; the journeys fail if these files are missing.
+      # The weights are a release of the public team repo, not of this one; naming it
+      # here keeps that dependency visible. Publish them here and drop MODELS_REPO to
+      # stop depending on it.
       - name: Download the trained sign reader
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          MODELS_REPO: Rikoleurt/ASE_Group3
         run: uv run --project backend --no-sync python scripts/fetch_models.py --tag signs-v1
 
       - name: Wait for MySQL

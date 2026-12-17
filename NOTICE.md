@@ -13,5 +13,10 @@ its own licence:
   source must be offered to its users; this repository being public satisfies that. The stock
   pretrained weights `yolo26n.pt` at the repository root are Ultralytics' own, also AGPL-3.0,
   redistributed unchanged; the app falls back to them when no trained model is installed.
+- **MySQL Connector/Python** (`mysql-connector-python`, the backend's database driver) is
+  licensed **GPL-2.0 with Oracle's Universal FOSS Exception**, which allows its use, unchanged,
+  by programs under an OSI-approved licence such as MIT.
+- `scripts/licence_check.py` fails CI if a new runtime dependency is GPL, AGPL or
+  non-commercial; the packages above are its allowlist.
 - **Rune data** will be listed with its source, licence and credit in `DATA_SOURCES.md` as it is
   added. Nothing is added whose licence is unclear.
