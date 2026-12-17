@@ -18,5 +18,10 @@ its own licence:
   by programs under an OSI-approved licence such as MIT.
 - `scripts/licence_check.py` fails CI if a new runtime dependency is GPL, AGPL or
   non-commercial; the packages above are its allowlist.
+- **Releases of this repository.** `lineara-reader-v2` (the trained Linear A reader) and
+  `lineara-corpus-v1` (the corpus data) are unchanged, immutable copies of the original team
+  releases. The weights are AGPL-3.0 (trained from `yolo26n`) and were trained on the
+  CC BY-NC-SA 4.0 data above, so they are for non-commercial use only. The corpus release is
+  CC BY-NC-SA 4.0. Their SHA-256 digests are pinned in `scripts/release_manifest.json`.
 - **Rune data** will be listed with its source, licence and credit in `DATA_SOURCES.md` as it is
   added. Nothing is added whose licence is unclear.
