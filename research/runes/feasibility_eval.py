@@ -11,7 +11,9 @@ Steps (see FEASIBILITY_PLAN.md for the whole procedure):
     python research/runes/feasibility_eval.py comparer --run RUN --synth SYNTH_DIR
 
 `--export` is the admin export `GET /admin/export/corrections.zip?everyone=true`
-(images/, labels/, corrections.json). Each copy is mapped to its photo by the
+(images/, labels/, corrections.json). Each box's rune comes from the export's `sign`,
+as named in the box editor with SCRIPT=younger_futhark (or another rune script) set;
+`--names` overrides it for boxes named outside the app. Each copy is mapped to its photo by the
 uploaded filename (`r001.jpg` -> `r001` in photos.csv) and to its *object* by
 photos.csv's `object` column, so two photos of one stone never straddle the
 split. The split is `la.signboxes.split_for(object, 0, TEST_FRACTION)`: fixed by
@@ -133,8 +135,10 @@ def prepare(
 ) -> dict:
     """Unpack the export, split by object, write `detect/` (YOLO), `crops/{raw,preproc}/` and `boxes.csv`.
 
-    `names` (from `load_names`) overrides the sign of a box; `boxes.csv` lists every box with
-    its crop, so names can be filled in by looking at the crops when the app cannot set them.
+    A box's sign is the rune the box editor saved for it (the export's `sign`); `names` (from
+    `load_names`) overrides it. `boxes.csv` lists every box with its crop, to check the names or
+    fill in missing ones by looking at the crops. `summary["named"]` counts boxes whose sign is
+    an inventory rune, per split; any other sign (e.g. a Linear A one) counts as unlabelled.
     """
     names = names or {}
     listing = []
@@ -160,12 +164,18 @@ def prepare(
             rows.append((photo, c, boxes))
         splits = assign_splits([object_of(photos[p]) for p, _, _ in rows])
         shutil.rmtree(out, ignore_errors=True)
-        summary = {"photos": {}, "objects": splits, "boxes": {"train": 0, "test": 0}}
+        summary = {
+            "photos": {},
+            "objects": splits,
+            "boxes": {"train": 0, "test": 0},
+            "named": {"train": 0, "test": 0},
+        }
         known = set(synth_runes.catalogue(synth_runes.SCRIPTS))
         for photo, c, boxes in rows:
             split = splits[object_of(photos[photo])]
             summary["photos"][photo] = split
             summary["boxes"][split] += len(boxes)
+            summary["named"][split] += sum(1 for s in boxes if s["sign"] in known)
             image = Image.open(z.open(c["image"])).convert("RGB")
             w, h = image.size
             for sub in ("images", "labels"):
@@ -320,7 +330,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "prepare":
         summary = prepare(args.export, args.out, load_photos(args.photos), load_names(args.names))
-        print(json.dumps(summary["boxes"]))
+        print(json.dumps({"boxes": summary["boxes"], "named": summary["named"]}))
     elif args.cmd == "recall":
         res = detector_recall(args.run, args.weights, args.conf)
         (args.run / "recall.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")

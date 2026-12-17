@@ -45,7 +45,9 @@ The font: `DATA/fonts/NotoSansRunic-Regular.ttf` (see `DATA_SOURCES.md` for URL 
 
 ### 1. Choose and box 30-50 photos (Andrew, by hand: ~2-4 h)
 
-1. Run the app (`docker compose up`, or backend + frontend as in the README) and sign in.
+1. Set `SCRIPT=younger_futhark` in `.env` (or `elder_futhark` / `medieval_runes` for those
+   stones; see `.env.example`), run the app (`docker compose up`, or backend + frontend as in
+   the README) and sign in. The sign picker then offers that script's runes instead of Linear A.
 2. **Import each photo as an object**: upload it on the *Analyse* page (`POST /analysis`; PNG or
    JPEG, <= 10 MB, <= 40 MP: the 2048 px work copies fit). **Keep the filename** (`r001.jpg` etc.):
    the export maps a copy back to its photo, and through `photos.csv`'s `object` column to its
@@ -54,12 +56,12 @@ The font: `DATA/fonts/NotoSansRunic-Regular.ttf` (see `DATA_SOURCES.md` for URL 
    The Linear A reader will have proposed boxes: **delete all of them** (they are Linear A guesses).
 4. **Draw one box per rune**, tight around the carved strokes (not the paint overrun), including
    damaged runes you can still identify. Word dividers, ornament and framing lines get no box.
-   **Naming:** the editor's sign picker only offers the Linear A catalogue today, so leave the
-   boxes unnamed in the app. Step 3 writes `boxes.csv` (one row per box, with its crop); fill in
-   the `sign` column with inventory IDs (`yf_ar`, `ef_fehu`, ...) and re-run `prepare` with
-   `--names boxes.csv`. (The API's sign field accepts any ID of up to 32 characters, so adding
-   the rune inventories to the catalogue later lets the app do this directly.) A box left
-   unnamed still counts for detector recall and is left out of top-3.
+   **Naming:** name each box in the editor's sign picker as you draw it: type the rune's name
+   (`fe` finds `fé`), its transliteration (`f`) or paste its character (`ᚠ`); the picker shows
+   each rune's glyph, name and transliteration and saves its inventory ID (`yf_fe`, ...). The
+   editor refuses names outside the active script. Step 3 reads the names straight from the
+   export. A box left unnamed still counts for detector recall and is left out of top-3; one
+   stone in another script can be named afterwards with `--names` (step 3).
 5. If two photos show the same stone, make sure `photos.csv` gives them the same `object`
    (the harvest fills it from the runic signum where Commons names one; fill in the rest by hand
    *before* exporting). Photos of one object always share a split.
@@ -78,7 +80,8 @@ admin page). The zip holds `images/copy-<id>.jpg`, YOLO `labels/`, `classes.txt`
 
 ```bash
 python research/runes/feasibility_eval.py prepare --export corrections.zip --out runs/runes_feasibility
-# name the boxes: copy runs/runes_feasibility/boxes.csv, fill in `sign`, then
+# prints {"boxes": ..., "named": ...}: boxes named in the editor, per split. To name or rename
+# boxes outside the app, copy runs/runes_feasibility/boxes.csv, fill in `sign`, then
 python research/runes/feasibility_eval.py prepare --export corrections.zip --out runs/runes_feasibility --names names.csv
 ```
 

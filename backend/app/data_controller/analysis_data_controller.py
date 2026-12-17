@@ -240,7 +240,8 @@ def describe_sign(sign: str | None, catalogue: dict) -> dict:
         return dict(sign=None, label="Unnamed sign", reading=None, role="unknown", glyph=None)
     entry = catalogue.get(sign, {})
     return dict(sign=sign, label=entry.get("name") or sign, reading=entry.get("reading"),
-                role=role_of(sign, entry.get("reading"), entry.get("roles") or []), glyph=glyph(sign))
+                role=role_of(sign, entry.get("reading"), entry.get("roles") or []),
+                glyph=entry.get("glyph") or glyph(sign))
 
 
 def _fallback(signs: list[DetectedSign]) -> str:
