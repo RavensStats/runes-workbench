@@ -1,5 +1,6 @@
-"""scripts/fetch_corpus.py: the corpus data from the corpus-v1 release, unpacked safely."""
+"""scripts/fetch_corpus.py: the corpus data from the lineara-corpus-v1 release, checked and unpacked safely."""
 
+import hashlib
 import io
 import json
 import zipfile
@@ -41,12 +42,14 @@ def github(monkeypatch, tmp_path):
     }
     monkeypatch.setattr(fetch_corpus, "TARGET", tmp_path / "fraction-solver")
     monkeypatch.setattr(fetch_corpus, "token", lambda: "secret")
+    pinned = {name: hashlib.sha256(data).hexdigest() for name, data in ARCHIVES.items()}
+    monkeypatch.setattr(fetch_corpus, "pins", lambda tag: pinned)
     monkeypatch.setattr("sys.argv", ["fetch_corpus.py"])
     requests = []
 
     def urlopen(req):
         requests.append(req)
-        if "/releases/tags/corpus-v1" in req.full_url:
+        if f"/releases/tags/{fetch_corpus.TAG}" in req.full_url:
             return io.BytesIO(json.dumps(release).encode())
         return io.BytesIO(ARCHIVES[req.full_url.rsplit("/", 1)[-1]])
 
@@ -92,3 +95,19 @@ def test_archives_cannot_write_outside_the_corpus_folders(name, tmp_path, monkey
     archive.write_bytes(zipped({name: "x"}))
     with pytest.raises(ValueError, match="Unexpected path"):
         fetch_corpus.unpack(archive, force=False)
+
+
+def test_an_archive_that_differs_from_its_pin_is_refused(github, monkeypatch):
+    monkeypatch.setattr(fetch_corpus, "pins", lambda tag: {n: "0" * 64 for n in ARCHIVES})
+    assert fetch_corpus.main() == 1
+    assert not (fetch_corpus.TARGET / "data").exists()
+
+
+def test_a_release_without_pins_is_refused(monkeypatch, capsys):
+    monkeypatch.setattr(fetch_corpus, "TAG", "unknown-release")
+    monkeypatch.setattr("sys.argv", ["fetch_corpus.py"])
+    monkeypatch.setattr(
+        fetch_corpus.urllib.request, "urlopen", lambda req: pytest.fail("GitHub was asked")
+    )
+    assert fetch_corpus.main() == 1
+    assert "release_manifest.json" in capsys.readouterr().err

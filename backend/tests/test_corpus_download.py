@@ -1,4 +1,4 @@
-"""The Tablets page's download button: admins fetch the corpus-v1 release onto the server."""
+"""The Tablets page's download button: admins fetch the lineara-corpus-v1 release onto the server."""
 
 from threading import Event
 

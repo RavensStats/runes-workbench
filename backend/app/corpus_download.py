@@ -1,4 +1,4 @@
-"""Download the corpus data on the server from the corpus-v1 release (the Tablets page's button).
+"""Download the corpus data on the server from the lineara-corpus-v1 release (the Tablets page's button).
 
 The same download as `python scripts/fetch_corpus.py`: transcriptions, the scholars' boxes and
 the tablet drawings, into fraction-solver/. It runs in a background thread, one at a time; the

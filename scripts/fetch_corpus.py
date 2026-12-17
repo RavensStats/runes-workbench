@@ -5,13 +5,13 @@
 
 The web app's Tablets page needs the transcriptions (data/cache/), the scholars' boxes
 (out/yolo_signs/annotations.json) and the tablet drawings (data/images/). They are not in git;
-this fetches them from the `corpus-v1` release instead of crawling lineara.eu.
+this fetches them from this project's `lineara-corpus-v1` release instead of crawling lineara.eu.
 
 The data is CC BY-NC-SA 4.0 (lineara.eu / SigLA), not MIT: see data/LICENCE-corpus.txt after
-download. The repository is private, so a token is needed: GITHUB_TOKEN or GH_TOKEN, or the
-GitHub login git already has saved (read from `git credential fill`, never printed). Files
-already present are kept unless --force is given. Admins can also run it from the Tablets
-page's download button.
+download. The release is public and immutable, so no token is needed; every archive is checked
+against its SHA-256 in scripts/release_manifest.json before it is unpacked. Files already
+present are kept unless --force is given. Admins can also run it from the Tablets page's
+download button.
 """
 
 import argparse
@@ -24,9 +24,9 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fetch_models import REPO, request, token  # noqa: E402  (the same token handling)
+from fetch_models import REPO, pins, request, sha256, token  # the same checks
 
-TAG = "corpus-v1"
+TAG = "lineara-corpus-v1"
 TARGET = Path(__file__).resolve().parents[1] / "fraction-solver"
 ARCHIVES = ("linear_a_corpus.zip", "linear_a_tracings.zip")
 CROPS = "linear_a_sign_crops.zip"
@@ -65,6 +65,10 @@ class FetchError(Exception):
 def fetch(with_crops: bool = False, force: bool = False, log=print) -> None:
     """Download and unpack the release's archives into TARGET; `log` gets each progress line.
     Also used by the web app's download button (backend/app/corpus_download.py)."""
+    try:
+        expected = pins(TAG)
+    except Exception as error:  # fetch_models.FetchError: no pinned digests for this release
+        raise FetchError(str(error)) from error
     auth = token()
     try:
         with urllib.request.urlopen(
@@ -76,12 +80,7 @@ def fetch(with_crops: bool = False, force: bool = False, log=print) -> None:
         ) as response:
             release = json.load(response)
     except urllib.error.HTTPError as error:
-        hint = (
-            " (set GITHUB_TOKEN: the repository is private)"
-            if error.code == 404 and not auth
-            else ""
-        )
-        raise FetchError(f"Cannot read release {TAG}: HTTP {error.code}{hint}") from error
+        raise FetchError(f"Cannot read release {TAG} of {REPO}: HTTP {error.code}") from error
     except urllib.error.URLError as error:
         raise FetchError(f"Cannot reach GitHub: {error.reason}") from error
 
@@ -90,6 +89,9 @@ def fetch(with_crops: bool = False, force: bool = False, log=print) -> None:
     missing = [name for name in wanted if name not in assets]
     if missing:
         raise FetchError(f"Release {TAG} lacks {', '.join(missing)}")
+    unpinned = [name for name in wanted if name not in expected]
+    if unpinned:
+        raise FetchError(f"No pinned SHA-256 for {', '.join(unpinned)} in release {TAG}")
 
     with tempfile.TemporaryDirectory() as scratch:
         for name in wanted:
@@ -102,6 +104,8 @@ def fetch(with_crops: bool = False, force: bool = False, log=print) -> None:
                 archive.write_bytes(response.read())
             if archive.stat().st_size != asset["size"]:
                 raise FetchError(f"Download of {name} was incomplete")
+            if sha256(archive) != expected[name]:
+                raise FetchError(f"{name} does not match its pinned SHA-256: refused")
             written, kept = unpack(archive, force)
             log(
                 f"  unpacked {written} file(s) into fraction-solver/"
