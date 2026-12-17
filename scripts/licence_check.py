@@ -23,16 +23,20 @@ ALLOWED = {
     # Known and documented in NOTICE.md: the sign reader runs on Ultralytics YOLO.
     "ultralytics": "AGPL-3.0, documented in NOTICE.md",
     "ultralytics-thop": "AGPL-3.0, an Ultralytics dependency, documented in NOTICE.md",
+    "ultralytics-platform": "AGPL-3.0, an Ultralytics dependency, documented in NOTICE.md",
+    # Oracle's MySQL driver: GPL-2.0 with the Universal FOSS Exception, which lets
+    # MIT-licensed programs use it unchanged. Documented in NOTICE.md.
+    "mysql-connector-python": "GPL-2.0 with Universal FOSS Exception, documented in NOTICE.md",
 }
 
 WEAK = re.compile(
     r"\S*GPL\S* WITH (GCC|Classpath)-exception\S*|LGPL|Lesser General Public|Library General Public",
-    re.I,
+    re.IGNORECASE,
 )
 DENIED = re.compile(
     r"\bA?GPL\b|AGPL|GPL-?[23]|General Public Licen[cs]e|Affero|SSPL|Server Side Public"
     r"|Non-?Commercial|\bNC\b|-NC-|BUSL|Business Source",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -61,7 +65,9 @@ def python_licence(dist: metadata.Distribution) -> str:
     if meta.get("License-Expression"):
         return meta["License-Expression"]
     classifiers = [
-        c.split("::")[-1].strip() for c in meta.get_all("Classifier") or [] if c.startswith("License ::")
+        c.split("::")[-1].strip()
+        for c in meta.get_all("Classifier") or []
+        if c.startswith("License ::")
     ]
     if classifiers:
         return " OR ".join(classifiers)
@@ -72,7 +78,9 @@ def python_licence(dist: metadata.Distribution) -> str:
 
 
 def python_licences() -> dict[str, str]:
-    return {dist.metadata["Name"].lower(): python_licence(dist) for dist in metadata.distributions()}
+    return {
+        dist.metadata["Name"].lower(): python_licence(dist) for dist in metadata.distributions()
+    }
 
 
 def check(source: str, licences: dict[str, str]) -> int:
