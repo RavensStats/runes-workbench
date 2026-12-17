@@ -1,5 +1,11 @@
 # Runes Workbench
 
+> **Archived.** Rune support now lives in
+> [RavensStats/lineara-workbench](https://github.com/RavensStats/lineara-workbench): set
+> `SCRIPT=younger_futhark` (or `elder_futhark`, `medieval_runes`). The rune inventories are in
+> `backend/app/inventories/` and the feasibility kit is in `research/runes/` there. This
+> repository is kept read-only for its history.
+
 A web workbench for reading and editing runic inscriptions: upload a photo, let the model box and
 name each rune, correct the boxes, and build a shared, citable edition with colleagues.
 
