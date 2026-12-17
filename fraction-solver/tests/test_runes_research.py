@@ -282,6 +282,8 @@ def test_prepare_splits_by_object_and_writes_datasets(tmp_path):
         assert summary["photos"][f"r{n:03d}"] == summary["photos"][f"r{n + 1:03d}"]
     assert set(summary["photos"].values()) <= {"train", "test"}
     assert summary["boxes"]["train"] + summary["boxes"]["test"] == 24
+    # Named in the editor (the export's sign) for 12 boxes, outside it for one more.
+    assert summary["named"]["train"] + summary["named"]["test"] == 13
     split = summary["photos"]["r000"]
     label = (
         (tmp_path / "run/detect/labels" / split / "r000.txt")

@@ -1317,6 +1317,14 @@
       },
       "CatalogueSign": {
         "properties": {
+          "forms": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Forms",
+            "type": "array"
+          },
           "glyph": {
             "anyOf": [
               {
@@ -1353,6 +1361,11 @@
               }
             ],
             "title": "Reading"
+          },
+          "script": {
+            "default": "linear_a",
+            "title": "Script",
+            "type": "string"
           },
           "sign": {
             "title": "Sign",
